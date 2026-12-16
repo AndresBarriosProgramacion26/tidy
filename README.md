@@ -23,6 +23,8 @@ Anyone whose Downloads or Desktop folder has turned into a pile of hundreds of r
 - `--dry-run` shows exactly what would move, without touching anything
 - Never overwrites: a name clash becomes `photo (1).jpg`
 - `--undo` puts back everything the last run moved
+- Asks before moving more than 20 files at once
+- Coloured output in the terminal (respects `NO_COLOR`)
 - Leaves subfolders and hidden files alone
 - Works on Linux, macOS and Windows
 
@@ -64,7 +66,9 @@ python -m pytest
 | --- | --- |
 | `-n`, `--dry-run` | Show the plan, move nothing |
 | `-u`, `--undo` | Put back the files moved by the last run (add `--dry-run` to preview) |
+| `-y`, `--yes` | Don't ask before moving more than 20 files (needed in scripts) |
 | `--include-hidden` | Also move files whose names start with `.` |
+| `--no-color` | Plain output without colours |
 | `--version` | Print the version |
 
 ## Roadmap
