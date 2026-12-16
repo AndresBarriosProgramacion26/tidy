@@ -29,6 +29,7 @@ Anyone whose Downloads or Desktop folder has turned into a pile of hundreds of r
 - Skips unfinished downloads (`.crdownload`, `.part`, ...)
 - `--by-date` sorts into `2026/12` folders instead of by type
 - `--recursive` also gathers files from subfolders
+- `--watch` keeps running and tidies new downloads as soon as they finish
 - Leaves subfolders and hidden files alone
 - Works on Linux, macOS and Windows
 
@@ -48,6 +49,7 @@ python -m pip install -e ".[dev]"
 tidy ~/Downloads --dry-run   # preview
 tidy ~/Downloads             # actually move the files
 tidy ~/Downloads --undo      # changed your mind? put them back
+tidy ~/Downloads --watch     # keep tidying new downloads as they arrive
 ```
 
 ### Try it safely first
@@ -73,6 +75,8 @@ python -m pytest
 | `-y`, `--yes` | Don't ask before moving more than 20 files (needed in scripts) |
 | `-d`, `--by-date` | Sort into Year/Month folders by modification date instead of by type |
 | `-r`, `--recursive` | Also collect files from subfolders (skips hidden folders such as `.git` and tidy's own folders) |
+| `-w`, `--watch` | Keep running and tidy new files as they arrive (Ctrl+C to stop) |
+| `--interval SECONDS` | With `--watch`, how often to check (default 5) |
 | `--include-hidden` | Also move files whose names start with `.` |
 | `-c`, `--config PATH` | Use this config file |
 | `--init-config` | Write an example config file to edit |

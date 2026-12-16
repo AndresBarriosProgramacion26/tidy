@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from tidyfolder import __version__, history
 from tidyfolder.config import DEFAULT_CONFIRM_OVER, ConfigError, load_config, write_example_config
 from tidyfolder.organizer import apply_moves, plan_moves
 from tidyfolder.output import Painter, color_wanted
+from tidyfolder.watch import watch
 
 CONFIRM_OVER = DEFAULT_CONFIRM_OVER  # ask before moving more files than this (configurable)
 
@@ -36,6 +38,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--include-hidden", action="store_true",
                         help="also move hidden files (names starting with '.')")
     parser.add_argument("--no-color", action="store_true", help="plain output without colours")
+    parser.add_argument("-w", "--watch", action="store_true",
+                        help="keep running and tidy new files as they arrive (Ctrl+C to stop)")
+    parser.add_argument("--interval", type=float, default=5.0, metavar="SECONDS",
+                        help="with --watch, how often to look for new files (default: 5)")
     parser.add_argument("-c", "--config", type=Path, metavar="PATH",
                         help="use this config file instead of the default one")
     parser.add_argument("--init-config", action="store_true",
@@ -62,6 +68,53 @@ def ask_yes_no(question: str) -> bool | None:
     except EOFError:
         return False
     return answer.strip().lower() in {"y", "yes"}
+
+
+def confirm_big_run(moves, config, args, fail) -> int | None:
+    """Ask before a big run. Returns an exit code to stop with, or None to go ahead."""
+    if not config.confirm_over or len(moves) <= config.confirm_over or args.yes:
+        return None
+    answer = ask_yes_no(f"\nMove these {len(moves)} files?")
+    if answer is None:
+        return fail(f"{len(moves)} files would be moved. Run again with --yes to confirm, "
+                    "or --dry-run to preview.", 1)
+    if not answer:
+        print("Cancelled. Nothing was changed.")
+        return 1
+    return None
+
+
+def run_watch(folder: Path, config, args, moves, paint: Painter, fail) -> int:
+    if moves:
+        print(f"{len(moves)} file(s) are already waiting to be tidied.")
+        refused = confirm_big_run(moves, config, args, fail)
+        if refused is not None:
+            return refused
+    print(paint(f"Watching {folder} for new files. Press Ctrl+C to stop.", "bold"))
+
+    moved = 0
+
+    def on_moved(done) -> None:
+        nonlocal moved
+        moved += len(done)
+        stamp = paint(time.strftime("[%H:%M:%S]"), "dim")
+        for move in done:
+            print(f"{stamp} " + _arrow(paint, move.source.relative_to(folder).as_posix(),
+                                       move.destination.relative_to(folder).as_posix()),
+                  flush=True)
+
+    def on_error(exc: OSError) -> None:
+        print(paint(f"tidy: {exc} (will try again)", "yellow"), file=sys.stderr, flush=True)
+
+    try:
+        watch(folder, config, interval=args.interval,
+                      include_hidden=args.include_hidden, recursive=args.recursive,
+                      by_date=args.by_date, on_moved=on_moved, on_error=on_error)
+    except KeyboardInterrupt:
+        pass
+    print(paint(f"\nStopped watching. Moved {moved} file(s).", "bold")
+          + (paint(f" Undo the latest batch with: tidy --undo {folder}", "dim") if moved else ""))
+    return 0
 
 
 def run_undo(folder: Path, dry_run: bool, paint: Painter) -> int:
@@ -108,6 +161,11 @@ def main(argv: list[str] | None = None) -> int:
     if not folder.is_dir():
         return fail(f"Not a folder: {folder}", 2)
 
+    if args.watch and (args.undo or args.dry_run):
+        return fail("--watch cannot be combined with --undo or --dry-run", 2)
+    if args.interval <= 0:
+        return fail("--interval must be more than 0 seconds", 2)
+
     try:
         if args.undo:
             return run_undo(folder, args.dry_run, paint)
@@ -116,6 +174,10 @@ def main(argv: list[str] | None = None) -> int:
 
     moves = plan_moves(folder, config, include_hidden=args.include_hidden,
                        recursive=args.recursive, by_date=args.by_date)
+
+    if args.watch:
+        return run_watch(folder, config, args, moves, paint, fail)
+
     if not moves:
         print("Nothing to tidy.")
         return 0
@@ -129,14 +191,9 @@ def main(argv: list[str] | None = None) -> int:
                     "Nothing was changed.", "yellow"))
         return 0
 
-    if config.confirm_over and len(moves) > config.confirm_over and not args.yes:
-        answer = ask_yes_no(f"\nMove these {len(moves)} files?")
-        if answer is None:
-            return fail(f"{len(moves)} files would be moved. Run again with --yes to confirm, "
-                        "or --dry-run to preview.", 1)
-        if not answer:
-            print("Cancelled. Nothing was changed.")
-            return 1
+    refused = confirm_big_run(moves, config, args, fail)
+    if refused is not None:
+        return refused
 
     with history.recording(folder) as done:
         apply_moves(moves, done)
