@@ -10,20 +10,20 @@ estimate, grouped into [milestones](https://github.com/Ysk-777/tidy/milestones).
 - **v0.2** – `--undo` (#1), confirmation before big runs (#2), coloured output (#3)
 - **v0.3** – config file (#4), custom rules (#5), `--by-date` (#6), `--recursive` (#7)
 - **v1.0** – `--watch` (#8), CHANGELOG (#9), release workflow (#10), demo GIF (#11)
+- **v1.1 (started)** – `tidy --stats` (#12)
 
 ## Planned
 
-About **39 hours** of work.
+About **37 hours** of work.
 
 ### Release (about 1 hour)
 | Issue | What | Estimate |
 | --- | --- | --- |
 | #10 | First release on PyPI (`pip install tidy-folder`) | 1 h |
 
-### v1.1 – know your folder (about 11 hours)
+### v1.1 – know your folder (about 9 hours)
 | Issue | What | Estimate |
 | --- | --- | --- |
-| #12 | `tidy stats`: what a folder is made of | 2 h |
 | #13 | Find duplicate files | 5 h |
 | #14 | Undo more than one run back, and show the history | 2 h |
 | #15 | Stay fast on folders with 10,000+ files | 2 h |
