@@ -25,6 +25,8 @@ Anyone whose Downloads or Desktop folder has turned into a pile of hundreds of r
 - `--undo` puts back everything the last run moved
 - Asks before moving more than 20 files at once
 - Coloured output in the terminal (respects `NO_COLOR`)
+- Your own categories and rules in a config file (by name, size or age)
+- Skips unfinished downloads (`.crdownload`, `.part`, ...)
 - Leaves subfolders and hidden files alone
 - Works on Linux, macOS and Windows
 
@@ -68,8 +70,44 @@ python -m pytest
 | `-u`, `--undo` | Put back the files moved by the last run (add `--dry-run` to preview) |
 | `-y`, `--yes` | Don't ask before moving more than 20 files (needed in scripts) |
 | `--include-hidden` | Also move files whose names start with `.` |
+| `-c`, `--config PATH` | Use this config file |
+| `--init-config` | Write an example config file to edit |
 | `--no-color` | Plain output without colours |
 | `--version` | Print the version |
+
+## Configuration
+
+tidy works without any setup. To change how it sorts, create a config file:
+
+```bash
+tidy --init-config
+```
+
+This writes a commented example to `~/.config/tidy/config.toml` (on Windows, `%APPDATA%\tidy\config.toml`). You can also point to another file with `--config PATH` or the `TIDY_CONFIG` environment variable.
+
+```toml
+other = "Other"         # folder for files that match nothing
+confirm_over = 20       # ask before moving more files than this (0 = never ask)
+ignore = ["*.lnk"]      # extra name patterns to never touch
+
+[categories]            # change or add categories
+Ebooks = [".epub", ".mobi"]
+Installers = []         # an empty list removes a category
+
+[[rules]]               # rules are checked first, in order
+folder = "Images/Screenshots"
+name = ["Screenshot*", "Capture*"]
+
+[[rules]]
+folder = "Big files"
+larger_than = "500MB"
+
+[[rules]]
+folder = "Old stuff"
+older_than_days = 365
+```
+
+A rule can use `name` (patterns like `Screenshot*`, case-insensitive), `extension`, `larger_than`, `smaller_than`, `older_than_days` and `newer_than_days`. All of a rule's conditions must match, and the first matching rule wins. A typo in the file gives a clear error instead of being silently ignored.
 
 ## Roadmap
 

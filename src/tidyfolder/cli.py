@@ -8,10 +8,11 @@ from collections import Counter
 from pathlib import Path
 
 from tidyfolder import __version__, history
+from tidyfolder.config import DEFAULT_CONFIRM_OVER, ConfigError, load_config, write_example_config
 from tidyfolder.organizer import apply_moves, plan_moves
 from tidyfolder.output import Painter, color_wanted
 
-CONFIRM_OVER = 20  # ask before moving more files than this
+CONFIRM_OVER = DEFAULT_CONFIRM_OVER  # ask before moving more files than this (configurable)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -19,22 +20,27 @@ def build_parser() -> argparse.ArgumentParser:
         prog="tidy",
         description="Sort the files in a folder into category subfolders (Images, Documents, ...).",
     )
-    parser.add_argument("folder", type=Path, help="the folder to tidy, e.g. ~/Downloads")
+    parser.add_argument("folder", type=Path, nargs="?",
+                        help="the folder to tidy, e.g. ~/Downloads")
     parser.add_argument("-n", "--dry-run", action="store_true",
                         help="show what would be moved without moving anything")
     parser.add_argument("-u", "--undo", action="store_true",
                         help="put back the files moved by the last run in FOLDER")
     parser.add_argument("-y", "--yes", action="store_true",
-                        help=f"don't ask for confirmation, even for more than {CONFIRM_OVER} files")
+                        help="don't ask for confirmation before moving many files")
     parser.add_argument("--include-hidden", action="store_true",
                         help="also move hidden files (names starting with '.')")
     parser.add_argument("--no-color", action="store_true", help="plain output without colours")
+    parser.add_argument("-c", "--config", type=Path, metavar="PATH",
+                        help="use this config file instead of the default one")
+    parser.add_argument("--init-config", action="store_true",
+                        help="write an example config file to edit, then exit")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
 
 
-def _summary(moves) -> str:
-    counts = Counter(move.destination.parent.name for move in moves)
+def _summary(moves, folder: Path) -> str:
+    counts = Counter(move.destination.parent.relative_to(folder).as_posix() for move in moves)
     return ", ".join(f"{name}: {n}" for name, n in sorted(counts.items()))
 
 
@@ -73,8 +79,8 @@ def run_undo(folder: Path, dry_run: bool, paint: Painter) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    folder = args.folder.expanduser()
+    parser = build_parser()
+    args = parser.parse_args(argv)
     paint = Painter(color_wanted(sys.stdout, args.no_color))
     paint_err = Painter(color_wanted(sys.stderr, args.no_color))
 
@@ -82,6 +88,18 @@ def main(argv: list[str] | None = None) -> int:
         print(paint_err(f"tidy: {message}", "red"), file=sys.stderr)
         return code
 
+    try:
+        if args.init_config:
+            path = write_example_config(args.config)
+            print(f"Wrote an example config to {path}. Edit it to make your own rules.")
+            return 0
+        config = load_config(args.config)
+    except ConfigError as exc:
+        return fail(str(exc), 2)
+
+    if args.folder is None:
+        parser.error("the following arguments are required: folder")
+    folder = args.folder.expanduser()
     if not folder.is_dir():
         return fail(f"Not a folder: {folder}", 2)
 
@@ -91,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     except history.HistoryError as exc:
         return fail(str(exc), 1)
 
-    moves = plan_moves(folder, include_hidden=args.include_hidden)
+    moves = plan_moves(folder, config, include_hidden=args.include_hidden)
     if not moves:
         print("Nothing to tidy.")
         return 0
@@ -100,11 +118,11 @@ def main(argv: list[str] | None = None) -> int:
         print(_arrow(paint, move.source.name, str(move.destination.relative_to(folder))))
 
     if args.dry_run:
-        print(paint(f"\nDry run: {len(moves)} file(s) would be moved ({_summary(moves)}). "
+        print(paint(f"\nDry run: {len(moves)} file(s) would be moved ({_summary(moves, folder)}). "
                     "Nothing was changed.", "yellow"))
         return 0
 
-    if len(moves) > CONFIRM_OVER and not args.yes:
+    if config.confirm_over and len(moves) > config.confirm_over and not args.yes:
         answer = ask_yes_no(f"\nMove these {len(moves)} files?")
         if answer is None:
             return fail(f"{len(moves)} files would be moved. Run again with --yes to confirm, "
@@ -115,7 +133,7 @@ def main(argv: list[str] | None = None) -> int:
 
     with history.recording(folder) as done:
         apply_moves(moves, done)
-    print(paint(f"\nMoved {len(moves)} file(s) ({_summary(moves)}).", "bold")
+    print(paint(f"\nMoved {len(moves)} file(s) ({_summary(moves, folder)}).", "bold")
           + paint(f" Undo with: tidy --undo {folder}", "dim"))
     return 0
 

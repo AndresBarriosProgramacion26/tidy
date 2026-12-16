@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import shutil
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
-from tidyfolder.categories import category_for
+from tidyfolder.config import Config
 from tidyfolder.history import HISTORY_FILE
 
 
@@ -28,11 +28,15 @@ def unique_destination(dest: Path, taken: set[Path]) -> Path:
         counter += 1
 
 
-def plan_moves(folder: Path, include_hidden: bool = False) -> list[Move]:
+def plan_moves(folder: Path, config: Config | None = None, include_hidden: bool = False,
+               now: float | None = None) -> list[Move]:
     """Work out where every file directly inside `folder` should go. Touches nothing.
 
-    Subfolders are left alone, and so are hidden files unless include_hidden is True.
+    Subfolders are left alone, and so are ignored files, and hidden files unless
+    include_hidden is True (here or in the config).
     """
+    config = config or Config()
+    include_hidden = include_hidden or config.include_hidden
     folder = Path(folder)
     if not folder.is_dir():
         raise NotADirectoryError(f"Not a folder: {folder}")
@@ -44,7 +48,10 @@ def plan_moves(folder: Path, include_hidden: bool = False) -> list[Move]:
             continue
         if entry.name.startswith(".") and not include_hidden:
             continue
-        dest = unique_destination(folder / category_for(entry) / entry.name, taken)
+        if config.is_ignored(entry.name):
+            continue
+        target = PurePosixPath(config.folder_for(entry, now=now))
+        dest = unique_destination(folder.joinpath(*target.parts, entry.name), taken)
         taken.add(dest)
         moves.append(Move(entry, dest))
     return moves
