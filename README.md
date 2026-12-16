@@ -39,9 +39,18 @@ Anyone whose Downloads or Desktop folder has turned into a pile of hundreds of r
 
 - Python 3.11+ (standard library only, no dependencies)
 - pytest for tests
-- GitHub Actions for continuous testing
+- ruff for linting
+- GitHub Actions for continuous testing and releases to PyPI
 
 ## How to run
+
+Once the first release is on PyPI:
+
+```bash
+pip install tidy-folder
+```
+
+Or from the source:
 
 ```bash
 git clone https://github.com/Ysk-777/tidy.git
@@ -131,7 +140,13 @@ A rule can use `name` (patterns like `Screenshot*`, case-insensitive), `extensio
 
 ## Roadmap
 
-Undo, a config file, custom rules and a PyPI release are next. See [ROADMAP.md](ROADMAP.md).
+See [ROADMAP.md](ROADMAP.md) for what's done and what's next, and [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+
+## Releasing
+
+1. Move the `Unreleased` notes in `CHANGELOG.md` under a new version, and bump `version` in `pyproject.toml` and `src/tidyfolder/__init__.py`.
+2. On GitHub, draft a new release with a tag like `v1.0.1`, and paste the changelog notes.
+3. Publishing the release runs `.github/workflows/release.yml`: it builds the package, attaches it to the release and uploads it to PyPI.
 
 ## License
 

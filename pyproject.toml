@@ -4,19 +4,28 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tidy-folder"
-version = "0.1.0"
+version = "1.0.0"
 description = "A command-line tool that sorts a messy folder into tidy categories."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Hounaida Achour" }]
 requires-python = ">=3.11"
+keywords = ["files", "organizer", "downloads", "cli", "tidy", "sort"]
 classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: End Users/Desktop",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
     "Operating System :: OS Independent",
     "Environment :: Console",
     "Topic :: Utilities",
 ]
+
+[project.urls]
+Homepage = "https://github.com/Ysk-777/tidy"
+Issues = "https://github.com/Ysk-777/tidy/issues"
+Changelog = "https://github.com/Ysk-777/tidy/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
