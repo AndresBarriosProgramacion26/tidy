@@ -8,7 +8,7 @@ CATEGORIES: dict[str, set[str]] = {
                   ".csv", ".ppt", ".pptx", ".odp", ".ods"},
     "Videos": {".mp4", ".mov", ".avi", ".mkv", ".webm", ".wmv", ".flv"},
     "Audio": {".mp3", ".wav", ".flac", ".aac", ".ogg", ".m4a"},
-    "Archives": {".zip", ".tar", ".gz", ".rar", ".7z", ".bz2", ".xz"},
+    "Archives": {".zip", ".tar", ".gz", ".rar", ".7z", ".bz2", ".xz", ".iso"},
     "Code": {".py", ".js", ".ts", ".html", ".css", ".json", ".java", ".c", ".cpp", ".sh",
              ".ipynb", ".yaml", ".yml"},
     "Installers": {".exe", ".msi", ".dmg", ".pkg", ".deb", ".rpm", ".apk"},

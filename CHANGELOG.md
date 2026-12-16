@@ -6,6 +6,10 @@ All notable changes to tidy are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `--stats` shows the files and space per category, and the largest and oldest files, with `--json` output (#12).
+- `.iso` files are sorted into Archives.
+
 ## [1.0.0] - 2026-12-16
 
 ### Added

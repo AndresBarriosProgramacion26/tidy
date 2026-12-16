@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import time
 from collections import Counter
@@ -11,7 +12,8 @@ from pathlib import Path
 from tidyfolder import __version__, history
 from tidyfolder.config import DEFAULT_CONFIRM_OVER, ConfigError, load_config, write_example_config
 from tidyfolder.organizer import apply_moves, plan_moves
-from tidyfolder.output import Painter, color_wanted
+from tidyfolder.output import Painter, color_wanted, format_size
+from tidyfolder.stats import folder_stats
 from tidyfolder.watch import watch
 
 CONFIRM_OVER = DEFAULT_CONFIRM_OVER  # ask before moving more files than this (configurable)
@@ -38,6 +40,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--include-hidden", action="store_true",
                         help="also move hidden files (names starting with '.')")
     parser.add_argument("--no-color", action="store_true", help="plain output without colours")
+    parser.add_argument("-s", "--stats", action="store_true",
+                        help="show what FOLDER is made of (files and space per category); "
+                             "moves nothing")
+    parser.add_argument("--json", action="store_true",
+                        help="with --stats, print machine-readable JSON")
     parser.add_argument("-w", "--watch", action="store_true",
                         help="keep running and tidy new files as they arrive (Ctrl+C to stop)")
     parser.add_argument("--interval", type=float, default=5.0, metavar="SECONDS",
@@ -129,6 +136,31 @@ def run_watch(folder: Path, config, args, moves, paint: Painter, fail) -> int:
     return 0
 
 
+def run_stats(folder: Path, config, args, paint: Painter) -> int:
+    stats = folder_stats(folder, config, include_hidden=args.include_hidden)
+    if args.json:
+        print(json.dumps(stats.to_dict(folder), indent=2))
+        return 0
+    if not stats.files:
+        print("No files here.")
+        return 0
+    width = max(len("Category"), *(len(c.name) for c in stats.categories))
+    print(paint(f"{'Category'.ljust(width)}  {'Files':>7}  {'Size':>10}  {'Share':>6}", "bold"))
+    for c in stats.categories:
+        share = 100 * c.size / stats.size if stats.size else 0
+        print(f"{c.name.ljust(width)}  {c.files:>7}  {format_size(c.size):>10}  {share:>5.0f}%")
+    print(paint(f"{'Total'.ljust(width)}  {stats.files:>7}  {format_size(stats.size):>10}",
+                "bold"))
+    print(paint("\nLargest files", "bold"))
+    for path, size in stats.largest:
+        print(f"  {format_size(size):>10}  {path.relative_to(folder).as_posix()}")
+    print(paint("\nOldest files", "bold"))
+    for path, mtime in stats.oldest:
+        print(f"  {time.strftime('%Y-%m-%d', time.localtime(mtime)):>10}  "
+              f"{path.relative_to(folder).as_posix()}")
+    return 0
+
+
 def run_undo(folder: Path, dry_run: bool, paint: Painter) -> int:
     plan = history.plan_undo(folder)
     if plan.time is None:
@@ -174,6 +206,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.watch and (args.undo or args.dry_run):
         return fail("--watch cannot be combined with --undo or --dry-run", 2)
+    if args.json and not args.stats:
+        return fail("--json only works with --stats", 2)
+    if args.stats:
+        return run_stats(folder, config, args, paint)
     if args.interval <= 0:
         return fail("--interval must be more than 0 seconds", 2)
 

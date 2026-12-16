@@ -50,3 +50,12 @@ class Painter:
             return text
         codes = ";".join(COLORS[s] for s in styles)
         return f"\033[{codes}m{text}\033[0m"
+
+
+def format_size(size: float) -> str:
+    """1536 -> '1.5 KB'. Uses 1024 per step, like the config file sizes."""
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if size < 1024 or unit == "TB":
+            return f"{size:.0f} {unit}" if unit == "B" else f"{size:.1f} {unit}"
+        size /= 1024
+    raise AssertionError("unreachable")

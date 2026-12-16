@@ -51,6 +51,28 @@ def _candidates(folder: Path, config: Config, include_hidden: bool, recursive: b
             yield entry
 
 
+def walk_files(folder: Path, include_hidden: bool = False,
+               skip_top: set[str] | None = None) -> Iterator[Path]:
+    """Yield every file under `folder`, for reports such as stats and duplicates.
+
+    Hidden folders, symlinks and tidy's history file are skipped, and so are hidden
+    files unless include_hidden is True, and top-level folders named in skip_top.
+    """
+    skip_top = {name.lower() for name in (skip_top or set())}
+    stack = [(Path(folder), True)]
+    while stack:
+        directory, top = stack.pop()
+        for entry in sorted(directory.iterdir()):
+            if entry.is_symlink() or entry.name == HISTORY_FILE:
+                continue
+            hidden = entry.name.startswith(".")
+            if entry.is_dir():
+                if not hidden and not (top and entry.name.lower() in skip_top):
+                    stack.append((entry, False))
+            elif entry.is_file() and (include_hidden or not hidden):
+                yield entry
+
+
 def plan_moves(folder: Path, config: Config | None = None, include_hidden: bool = False,
                recursive: bool | None = None, by_date: bool | None = None,
                now: float | None = None) -> list[Move]:
