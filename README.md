@@ -4,6 +4,8 @@
 
 **tidy** is a small command-line tool that sorts a messy folder (like your Downloads) into neat category folders: Images, Documents, Videos, Audio, Archives, Code, Installers and Other.
 
+![tidy previewing, sorting and undoing a Downloads folder](docs/demo.gif)
+
 ```
 $ tidy ~/Downloads --dry-run
 resume.pdf      ->  Documents/resume.pdf
@@ -64,6 +66,14 @@ tidy sandbox
 
 ```bash
 python -m pytest
+ruff check .
+```
+
+### Re-make the demo GIF
+
+```bash
+pip install pillow
+python scripts/make_demo_gif.py
 ```
 
 ## Options

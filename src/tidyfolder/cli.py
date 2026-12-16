@@ -55,8 +55,20 @@ def _summary(moves, folder: Path) -> str:
     return ", ".join(f"{name}: {n}" for name, n in sorted(counts.items()))
 
 
-def _arrow(paint: Painter, left: str, right: str) -> str:
-    return f"{left}  {paint('->', 'dim')}  {paint(right, 'green')}"
+def _arrow(paint: Painter, left: str, right: str, width: int = 0) -> str:
+    return f"{left.ljust(width)}  {paint('->', 'dim')}  {paint(right, 'green')}"
+
+
+def _print_moves(paint: Painter, moves, folder: Path) -> None:
+    pairs = [(m.source.relative_to(folder).as_posix(), m.destination.relative_to(folder).as_posix())
+             for m in moves]
+    width = min(max((len(left) for left, _ in pairs), default=0), 40)
+    for left, right in pairs:
+        print(_arrow(paint, left, right, width))
+
+
+def _when(iso_time: str) -> str:
+    return iso_time.replace("T", " ")[:16]
 
 
 def ask_yes_no(question: str) -> bool | None:
@@ -124,15 +136,14 @@ def run_undo(folder: Path, dry_run: bool, paint: Painter) -> int:
         return 0
     for path in plan.missing:
         print(paint(f"skipped (no longer there): {path.relative_to(folder)}", "yellow"))
-    for move in plan.moves:
-        print(_arrow(paint, str(move.source.relative_to(folder)),
-                     str(move.destination.relative_to(folder))))
+    _print_moves(paint, plan.moves, folder)
     if dry_run:
-        print(paint(f"\nDry run: {len(plan.moves)} file(s) from the run of {plan.time} "
+        print(paint(f"\nDry run: {len(plan.moves)} file(s) from the run of {_when(plan.time)} "
                     "would be put back. Nothing was changed.", "yellow"))
         return 0
     history.apply_undo(folder, plan)
-    print(paint(f"\nPut back {len(plan.moves)} file(s) from the run of {plan.time}.", "bold"))
+    print(paint(f"\nPut back {len(plan.moves)} file(s) from the run of {_when(plan.time)}.",
+                "bold"))
     return 0
 
 
@@ -182,9 +193,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Nothing to tidy.")
         return 0
 
-    for move in moves:
-        print(_arrow(paint, move.source.relative_to(folder).as_posix(),
-                     move.destination.relative_to(folder).as_posix()))
+    _print_moves(paint, moves, folder)
 
     if args.dry_run:
         print(paint(f"\nDry run: {len(moves)} file(s) would be moved ({_summary(moves, folder)}). "
