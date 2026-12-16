@@ -37,5 +37,5 @@ All notable changes to tidy are listed here. The format follows
 - Tests on Linux, macOS and Windows, and a sandbox script.
 
 [Unreleased]: https://github.com/Ysk-777/tidy/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/Ysk-777/tidy/compare/v0.1.0...v1.0.0
-[0.1.0]: https://github.com/Ysk-777/tidy/releases/tag/v0.1.0
+[1.0.0]: https://github.com/Ysk-777/tidy/releases/tag/v1.0.0
+[0.1.0]: https://github.com/Ysk-777/tidy/commit/91aba7d
