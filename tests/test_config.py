@@ -189,4 +189,15 @@ def test_confirm_over_zero_never_asks(tmp_path, messy):
 def test_managed_folders():
     config = Config.from_dict({"rules": [{"folder": "Images/Shots", "name": "x"},
                                          {"folder": "Big", "larger_than": 1}]})
-    assert {"Images", "Big", "Other", "Documents"} <= config.managed_folders()
+    for name in ["Images", "big", "Other", "Documents"]:
+        assert config.is_managed_folder(name)
+    assert not config.is_managed_folder("Shots")
+    assert not config.is_managed_folder("2026")
+    assert config.is_managed_folder("2026", by_date=True)
+
+
+def test_bool_settings_from_config(tmp_path):
+    config = load_config(write_config(tmp_path, "by_date = true\nrecursive = true\n"))
+    assert config.by_date and config.recursive
+    with pytest.raises(ConfigError, match="by_date must be true or false"):
+        load_config(write_config(tmp_path, "by_date = 1"))

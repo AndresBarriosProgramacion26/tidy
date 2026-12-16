@@ -27,6 +27,8 @@ Anyone whose Downloads or Desktop folder has turned into a pile of hundreds of r
 - Coloured output in the terminal (respects `NO_COLOR`)
 - Your own categories and rules in a config file (by name, size or age)
 - Skips unfinished downloads (`.crdownload`, `.part`, ...)
+- `--by-date` sorts into `2026/12` folders instead of by type
+- `--recursive` also gathers files from subfolders
 - Leaves subfolders and hidden files alone
 - Works on Linux, macOS and Windows
 
@@ -69,6 +71,8 @@ python -m pytest
 | `-n`, `--dry-run` | Show the plan, move nothing |
 | `-u`, `--undo` | Put back the files moved by the last run (add `--dry-run` to preview) |
 | `-y`, `--yes` | Don't ask before moving more than 20 files (needed in scripts) |
+| `-d`, `--by-date` | Sort into Year/Month folders by modification date instead of by type |
+| `-r`, `--recursive` | Also collect files from subfolders (skips hidden folders such as `.git` and tidy's own folders) |
 | `--include-hidden` | Also move files whose names start with `.` |
 | `-c`, `--config PATH` | Use this config file |
 | `--init-config` | Write an example config file to edit |
@@ -89,6 +93,8 @@ This writes a commented example to `~/.config/tidy/config.toml` (on Windows, `%A
 other = "Other"         # folder for files that match nothing
 confirm_over = 20       # ask before moving more files than this (0 = never ask)
 ignore = ["*.lnk"]      # extra name patterns to never touch
+by_date = false         # same as --by-date
+recursive = false       # same as --recursive
 
 [categories]            # change or add categories
 Ebooks = [".epub", ".mobi"]

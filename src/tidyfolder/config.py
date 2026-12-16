@@ -26,7 +26,9 @@ DEFAULT_CONFIRM_OVER = 20
 DEFAULT_IGNORE = ["*.crdownload", "*.part", "*.partial", "*.download", "*.tmp",
                   "desktop.ini", "Thumbs.db"]
 
-TOP_LEVEL_KEYS = {"other", "ignore", "confirm_over", "include_hidden", "categories", "rules"}
+TOP_LEVEL_KEYS = {"other", "ignore", "confirm_over", "include_hidden", "by_date", "recursive",
+                  "categories", "rules"}
+BOOL_KEYS = ("include_hidden", "by_date", "recursive")
 RULE_KEYS = {"folder", "name", "extension", "larger_than", "smaller_than",
              "older_than_days", "newer_than_days"}
 
@@ -41,10 +43,17 @@ other = "Other"
 confirm_over = 20
 
 # Extra name patterns to never touch (unfinished downloads are always skipped).
+# With --recursive, matching folder names are skipped too, e.g. "node_modules".
 ignore = ["*.lnk"]
 
 # Also move hidden files (names starting with ".").
 include_hidden = false
+
+# Sort into Year/Month folders instead of by type (same as --by-date).
+by_date = false
+
+# Also collect files from subfolders (same as --recursive).
+recursive = false
 
 # Change a category's extensions, or add a new category.
 # An extension listed here is taken out of every other category.
@@ -184,6 +193,8 @@ class Config:
     rules: list[Rule] = field(default_factory=list)
     confirm_over: int = DEFAULT_CONFIRM_OVER
     include_hidden: bool = False
+    by_date: bool = False
+    recursive: bool = False
     source: Path | None = None  # the file this came from, if any
 
     def __post_init__(self) -> None:
@@ -200,21 +211,33 @@ class Config:
         return any(fnmatch.fnmatchcase(lowered, p.lower()) for p in self.ignore)
 
     def folder_for(self, path: Path, stat: os.stat_result | None = None,
-                   now: float | None = None) -> str:
-        """The folder (relative, '/'-separated) that a file belongs in."""
-        if self.rules:
+                   now: float | None = None, by_date: bool | None = None) -> str:
+        """The folder (relative, '/'-separated) that a file belongs in.
+
+        Rules come first; then the year/month folder (by date) or the type category.
+        """
+        by_date = self.by_date if by_date is None else by_date
+        if self.rules or by_date:
             stat = stat or path.stat()
+        if self.rules:
             now = time.time() if now is None else now
             for rule in self.rules:
                 if rule.matches(path, stat, now):
                     return rule.folder
+        if by_date:
+            modified = time.localtime(stat.st_mtime)
+            return f"{modified.tm_year:04d}/{modified.tm_mon:02d}"
         return self.category_for(path)
 
-    def managed_folders(self) -> set[str]:
-        """Top-level folder names that tidy itself sorts files into."""
+    def is_managed_folder(self, name: str, by_date: bool | None = None) -> bool:
+        """Whether a top-level folder is one that tidy itself sorts files into."""
+        by_date = self.by_date if by_date is None else by_date
+        lowered = name.lower()
+        if by_date and len(name) == 4 and name.isdigit():
+            return True
         names = set(self.categories) | {self.other}
         names |= {PurePosixPath(rule.folder).parts[0] for rule in self.rules}
-        return names
+        return lowered in {n.lower() for n in names}
 
     @classmethod
     def from_dict(cls, data: dict, source: Path | None = None) -> Config:
@@ -244,10 +267,11 @@ class Config:
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
                 raise ConfigError(f"{where}: confirm_over must be a whole number, 0 or more")
             config.confirm_over = value
-        if "include_hidden" in data:
-            if not isinstance(data["include_hidden"], bool):
-                raise ConfigError(f"{where}: include_hidden must be true or false")
-            config.include_hidden = data["include_hidden"]
+        for key in BOOL_KEYS:
+            if key in data:
+                if not isinstance(data[key], bool):
+                    raise ConfigError(f"{where}: {key} must be true or false")
+                setattr(config, key, data[key])
 
         rules = data.get("rules", [])
         if not isinstance(rules, list):

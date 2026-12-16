@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -28,30 +29,53 @@ def unique_destination(dest: Path, taken: set[Path]) -> Path:
         counter += 1
 
 
-def plan_moves(folder: Path, config: Config | None = None, include_hidden: bool = False,
-               now: float | None = None) -> list[Move]:
-    """Work out where every file directly inside `folder` should go. Touches nothing.
+def _candidates(folder: Path, config: Config, include_hidden: bool, recursive: bool,
+                by_date: bool, top: bool = True) -> Iterator[Path]:
+    """Yield the files that may be moved, in a stable order."""
+    for entry in sorted(folder.iterdir()):
+        if entry.is_symlink() or entry.name == HISTORY_FILE:
+            continue
+        hidden = entry.name.startswith(".")
+        if entry.is_dir():
+            # Hidden folders (.git, ...) are never entered, nor are tidy's own folders.
+            if not recursive or hidden or config.is_ignored(entry.name):
+                continue
+            if top and config.is_managed_folder(entry.name, by_date):
+                continue
+            yield from _candidates(entry, config, include_hidden, recursive, by_date, top=False)
+        elif entry.is_file():
+            if hidden and not include_hidden:
+                continue
+            if config.is_ignored(entry.name):
+                continue
+            yield entry
 
-    Subfolders are left alone, and so are ignored files, and hidden files unless
-    include_hidden is True (here or in the config).
+
+def plan_moves(folder: Path, config: Config | None = None, include_hidden: bool = False,
+               recursive: bool | None = None, by_date: bool | None = None,
+               now: float | None = None) -> list[Move]:
+    """Work out where every file in `folder` should go. Touches nothing.
+
+    Only files directly inside `folder` are considered, unless recursive is True.
+    Ignored files are skipped, and hidden ones unless include_hidden is True.
+    Options left as None (or False) fall back to the config.
     """
     config = config or Config()
     include_hidden = include_hidden or config.include_hidden
+    recursive = config.recursive if recursive is None else recursive
+    by_date = config.by_date if by_date is None else by_date
     folder = Path(folder)
     if not folder.is_dir():
         raise NotADirectoryError(f"Not a folder: {folder}")
 
     moves: list[Move] = []
     taken: set[Path] = set()
-    for entry in sorted(folder.iterdir()):
-        if not entry.is_file() or entry.is_symlink() or entry.name == HISTORY_FILE:
-            continue
-        if entry.name.startswith(".") and not include_hidden:
-            continue
-        if config.is_ignored(entry.name):
-            continue
-        target = PurePosixPath(config.folder_for(entry, now=now))
-        dest = unique_destination(folder.joinpath(*target.parts, entry.name), taken)
+    for entry in _candidates(folder, config, include_hidden, recursive, by_date):
+        target = PurePosixPath(config.folder_for(entry, now=now, by_date=by_date))
+        dest = folder.joinpath(*target.parts, entry.name)
+        if dest == entry:
+            continue  # already where it belongs
+        dest = unique_destination(dest, taken)
         taken.add(dest)
         moves.append(Move(entry, dest))
     return moves

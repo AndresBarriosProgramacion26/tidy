@@ -28,6 +28,11 @@ def build_parser() -> argparse.ArgumentParser:
                         help="put back the files moved by the last run in FOLDER")
     parser.add_argument("-y", "--yes", action="store_true",
                         help="don't ask for confirmation before moving many files")
+    parser.add_argument("-d", "--by-date", action="store_true", default=None,
+                        help="sort into Year/Month folders by modification date instead of by type")
+    parser.add_argument("-r", "--recursive", action="store_true", default=None,
+                        help="also collect files from subfolders (hidden folders and tidy's own "
+                             "folders are skipped; emptied subfolders are left in place)")
     parser.add_argument("--include-hidden", action="store_true",
                         help="also move hidden files (names starting with '.')")
     parser.add_argument("--no-color", action="store_true", help="plain output without colours")
@@ -109,13 +114,15 @@ def main(argv: list[str] | None = None) -> int:
     except history.HistoryError as exc:
         return fail(str(exc), 1)
 
-    moves = plan_moves(folder, config, include_hidden=args.include_hidden)
+    moves = plan_moves(folder, config, include_hidden=args.include_hidden,
+                       recursive=args.recursive, by_date=args.by_date)
     if not moves:
         print("Nothing to tidy.")
         return 0
 
     for move in moves:
-        print(_arrow(paint, move.source.name, str(move.destination.relative_to(folder))))
+        print(_arrow(paint, move.source.relative_to(folder).as_posix(),
+                     move.destination.relative_to(folder).as_posix()))
 
     if args.dry_run:
         print(paint(f"\nDry run: {len(moves)} file(s) would be moved ({_summary(moves, folder)}). "
