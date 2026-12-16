@@ -22,6 +22,7 @@ Anyone whose Downloads or Desktop folder has turned into a pile of hundreds of r
 - Sorts files by type into category subfolders
 - `--dry-run` shows exactly what would move, without touching anything
 - Never overwrites: a name clash becomes `photo (1).jpg`
+- `--undo` puts back everything the last run moved
 - Leaves subfolders and hidden files alone
 - Works on Linux, macOS and Windows
 
@@ -40,6 +41,7 @@ python -m pip install -e ".[dev]"
 
 tidy ~/Downloads --dry-run   # preview
 tidy ~/Downloads             # actually move the files
+tidy ~/Downloads --undo      # changed your mind? put them back
 ```
 
 ### Try it safely first
@@ -61,6 +63,7 @@ python -m pytest
 | Option | What it does |
 | --- | --- |
 | `-n`, `--dry-run` | Show the plan, move nothing |
+| `-u`, `--undo` | Put back the files moved by the last run (add `--dry-run` to preview) |
 | `--include-hidden` | Also move files whose names start with `.` |
 | `--version` | Print the version |
 

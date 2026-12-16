@@ -6,9 +6,8 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
-from tidyfolder.categories import CATEGORIES, OTHER, category_for
-
-CATEGORY_NAMES = set(CATEGORIES) | {OTHER}
+from tidyfolder.categories import category_for
+from tidyfolder.history import HISTORY_FILE
 
 
 @dataclass(frozen=True)
@@ -17,7 +16,7 @@ class Move:
     destination: Path
 
 
-def _unique_destination(dest: Path, taken: set[Path]) -> Path:
+def unique_destination(dest: Path, taken: set[Path]) -> Path:
     """Return dest, or 'name (1).ext', 'name (2).ext'... if it already exists or is planned."""
     if not dest.exists() and dest not in taken:
         return dest
@@ -41,18 +40,24 @@ def plan_moves(folder: Path, include_hidden: bool = False) -> list[Move]:
     moves: list[Move] = []
     taken: set[Path] = set()
     for entry in sorted(folder.iterdir()):
-        if not entry.is_file() or entry.is_symlink():
+        if not entry.is_file() or entry.is_symlink() or entry.name == HISTORY_FILE:
             continue
         if entry.name.startswith(".") and not include_hidden:
             continue
-        dest = _unique_destination(folder / category_for(entry) / entry.name, taken)
+        dest = unique_destination(folder / category_for(entry) / entry.name, taken)
         taken.add(dest)
         moves.append(Move(entry, dest))
     return moves
 
 
-def apply_moves(moves: list[Move]) -> None:
-    """Carry out the planned moves, creating category folders as needed."""
+def apply_moves(moves: list[Move], done: list[Move] | None = None) -> None:
+    """Carry out the planned moves, creating folders as needed.
+
+    Each finished move is appended to `done`, so a caller can record what happened
+    even if a later move fails.
+    """
     for move in moves:
-        move.destination.parent.mkdir(exist_ok=True)
+        move.destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(move.source), str(move.destination))
+        if done is not None:
+            done.append(move)
