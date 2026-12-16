@@ -27,7 +27,7 @@ Anyone whose Downloads or Desktop folder has turned into a pile of hundreds of r
 
 ## Built with
 
-- Python 3.9+ (standard library only, no dependencies)
+- Python 3.11+ (standard library only, no dependencies)
 - pytest for tests
 - GitHub Actions for continuous testing
 
