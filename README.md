@@ -140,7 +140,7 @@ A rule can use `name` (patterns like `Screenshot*`, case-insensitive), `extensio
 
 ## Roadmap
 
-See [ROADMAP.md](ROADMAP.md) for what's done and what's next, and [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+tidy is actively growing: duplicate detection, scheduled cleanups, plugin rules, a desktop app and translations are planned. See [ROADMAP.md](ROADMAP.md) for the plan, and [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ## Releasing
 
